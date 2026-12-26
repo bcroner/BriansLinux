@@ -5,7 +5,9 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 BUILD_DIR="${1:-${REPO_ROOT}/build}"
 OUT_DIR="${2:-${REPO_ROOT}/dist}"
-mkdir -p "${OUT_DIR}"
+
+mkdir -p "${BUILD_DIR}" "${OUT_DIR}"
+BUILD_DIR="$(cd "${BUILD_DIR}" && pwd)"
 OUT_DIR="$(cd "${OUT_DIR}" && pwd)"
 
 rm -rf "${OUT_DIR}/initramfs"
@@ -36,7 +38,7 @@ for bin in "${OUT_DIR}/initramfs/sbin/init" "${OUT_DIR}/initramfs/bin/bpkg"; do
             if [ -f "${lib}" ]; then
                 dest="${OUT_DIR}/initramfs$(dirname "${lib}")"
                 mkdir -p "${dest}"
-                cp -f "${lib}" "${dest}/" || true
+                cp -f "${lib}" "${dest}/"
             fi
         done
     fi
