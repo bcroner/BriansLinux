@@ -9,14 +9,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - name: Install Kernel, BPF, QEMU & Distro Build Dependencies
+      - name: Install Kernel Headers, BPF, QEMU & Distro Build Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake g++ clang llvm libbpf-dev cpio gzip busybox-static qemu-system-x86 linux-image-virtual
+          sudo apt-get install -y cmake g++ clang llvm libbpf-dev cpio gzip busybox-static qemu-system-x86 linux-image-virtual linux-headers-virtual build-essential
           sudo chmod +r /boot/vmlinuz-*
-      - name: Compile eBPF sched_ext Bytecode Object
-        run: clang -O2 -g -target bpf -Ikernel/sched_ext -c kernel/sched_ext/sched_brians.bpf.c -o kernel/sched_ext/sched_brians.bpf.o
-      - name: Build & Verify Kernel Policy, PID 1 Init & Atomic bpkg
+      - name: Compile eBPF sched_ext Bytecode & Out-of-Tree Kernel Module (.ko)
+        run: |
+          clang -O2 -g -target bpf -Ikernel/sched_ext -c kernel/sched_ext/sched_brians.bpf.c -o kernel/sched_ext/sched_brians.bpf.o
+          KVER=$(ls -1 /lib/modules | tail -n 1)
+          make -C /lib/modules/${KVER}/build M=$(pwd)/kernel modules
+          ls -lh kernel/drivers/brians_zero_io.ko kernel/sched_ext/sched_brians.bpf.o
+      - name: Build & Verify Kernel Policy, PID 1 Init, bpkg & Wayland Session
         run: |
           mkdir -p build && cd build
           cmake .. -DCMAKE_BUILD_TYPE=Release
@@ -24,6 +28,7 @@ jobs:
           ./kernel_policy_test
           ./userspace/brians-init --self-test
           ./userspace/bpkg --self-test
+          ./userspace/wayland_session_test
       - name: Assemble BriansLinux Initramfs & Boot Live Linux Kernel in QEMU
         run: |
           ./distro/build_distro_iso.sh ./build ./dist

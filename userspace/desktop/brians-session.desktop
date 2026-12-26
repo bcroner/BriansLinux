@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=BriansLinux Wayland Desktop
+Comment=Low-latency Wayland session scheduled on eBPF sched_ext BRIANS_DSQ_INTERACTIVE
+Exec=/usr/bin/brians-session
+Type=Application
+DesktopNames=BriansLinux
