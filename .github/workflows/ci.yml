@@ -1,0 +1,30 @@
+name: BriansLinux Kernel & Distro CI
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+jobs:
+  build-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install Kernel, BPF, QEMU & Distro Build Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake g++ clang llvm libbpf-dev cpio gzip busybox-static qemu-system-x86 linux-image-virtual
+          sudo chmod +r /boot/vmlinuz-*
+      - name: Compile eBPF sched_ext Bytecode Object
+        run: clang -O2 -g -target bpf -Ikernel/sched_ext -c kernel/sched_ext/sched_brians.bpf.c -o kernel/sched_ext/sched_brians.bpf.o
+      - name: Build & Verify Kernel Policy, PID 1 Init & Atomic bpkg
+        run: |
+          mkdir -p build && cd build
+          cmake .. -DCMAKE_BUILD_TYPE=Release
+          cmake --build . -j$(nproc)
+          ./kernel_policy_test
+          ./userspace/brians-init --self-test
+          ./userspace/bpkg --self-test
+      - name: Assemble BriansLinux Initramfs & Boot Live Linux Kernel in QEMU
+        run: |
+          ./distro/build_distro_iso.sh ./build ./dist
+          ./distro/boot_qemu_linux.sh ./dist
