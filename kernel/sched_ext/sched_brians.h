@@ -1,9 +1,8 @@
 #pragma once
 
 #if defined(__bpf__)
-#include <linux/types.h>
-typedef __u32 brians_u32_t;
-typedef __u64 brians_u64_t;
+typedef __UINT32_TYPE__ brians_u32_t;
+typedef __UINT64_TYPE__ brians_u64_t;
 #else
 #include <stdint.h>
 typedef uint32_t brians_u32_t;
