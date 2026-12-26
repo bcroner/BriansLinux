@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+title: "BriansLinux: Custom eBPF sched_ext Kernel Subsystems, C++20 PID 1 Init, and Atomic Distro Builder"
+authors:
+  - family-names: "Croner"
+    given-names: "Brian Edward"
+    orcid: "https://orcid.org"
+    affiliation: "RZN AI, LLC"
+repository-code: "https://github.com"
+version: "0.1.0"
+date-released: "2026-12-26"
