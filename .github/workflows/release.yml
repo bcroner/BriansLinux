@@ -16,7 +16,7 @@ jobs:
           sudo apt-get install -y cmake g++ clang llvm libbpf-dev cpio gzip busybox-static
       - name: Build Kernel BPF, Userspace Binaries & Initramfs
         run: |
-          clang -O2 -g -target bpf -Ikernel/sched_ext -c kernel/sched_ext/sched_brians.bpf.c -o kernel/sched_ext/sched_brians.bpf.o
+          clang -O2 -g -target bpf -Ikernel/sched_ext -I/usr/include/$(uname -m)-linux-gnu -c kernel/sched_ext/sched_brians.bpf.c -o kernel/sched_ext/sched_brians.bpf.o
           mkdir -p build && cd build
           cmake .. -DCMAKE_BUILD_TYPE=Release
           cmake --build . -j$(nproc)

@@ -16,7 +16,7 @@ jobs:
           sudo chmod +r /boot/vmlinuz-*
       - name: Compile eBPF sched_ext Bytecode & Out-of-Tree Kernel Module (.ko)
         run: |
-          clang -O2 -g -target bpf -Ikernel/sched_ext -c kernel/sched_ext/sched_brians.bpf.c -o kernel/sched_ext/sched_brians.bpf.o
+          clang -O2 -g -target bpf -Ikernel/sched_ext -I/usr/include/$(uname -m)-linux-gnu -c kernel/sched_ext/sched_brians.bpf.c -o kernel/sched_ext/sched_brians.bpf.o
           KVER=$(ls -1 /lib/modules | tail -n 1)
           make -C /lib/modules/${KVER}/build M=$(pwd)/kernel modules
           ls -lh kernel/drivers/brians_zero_io.ko kernel/sched_ext/sched_brians.bpf.o
