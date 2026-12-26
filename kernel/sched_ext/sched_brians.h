@@ -1,32 +1,40 @@
 #pragma once
+
+#if defined(__bpf__)
+#include <linux/types.h>
+typedef __u32 brians_u32_t;
+typedef __u64 brians_u64_t;
+#else
 #include <stdint.h>
+typedef uint32_t brians_u32_t;
+typedef uint64_t brians_u64_t;
+#endif
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-// BriansLinux eBPF sched_ext Workload Classes & Dispatch Queues (DSQs)
-#define BRIANS_DSQ_INTERACTIVE 100ULL /* Wayland compositor, HID input, audio */
-#define BRIANS_DSQ_AI_TENSOR   101ULL /* Local LLM inference, SIMD/GPU workers */
-#define BRIANS_DSQ_HYPERVISOR  102ULL /* KVM vCPU threads */
-#define BRIANS_DSQ_BATCH       103ULL /* Background indexing & builds */
+#define BRIANS_DSQ_INTERACTIVE 100ULL
+#define BRIANS_DSQ_AI_TENSOR   101ULL
+#define BRIANS_DSQ_HYPERVISOR  102ULL
+#define BRIANS_DSQ_BATCH       103ULL
 
-#define BRIANS_SLICE_INTERACTIVE_NS (2000000ULL)  /* 2.0 ms ultra-low latency slice */
-#define BRIANS_SLICE_AI_NS          (10000000ULL) /* 10.0 ms cache-hot tensor slice */
-#define BRIANS_SLICE_BATCH_NS       (20000000ULL) /* 20.0 ms throughput slice */
+#define BRIANS_SLICE_INTERACTIVE_NS (2000000ULL)
+#define BRIANS_SLICE_AI_NS          (10000000ULL)
+#define BRIANS_SLICE_BATCH_NS       (20000000ULL)
 
 typedef struct {
-    uint32_t pid;
-    uint32_t cgroup_class;
-    uint64_t vruntime_ns;
-    uint64_t assigned_dsq;
-    uint64_t slice_ns;
+    brians_u32_t pid;
+    brians_u32_t cgroup_class;
+    brians_u64_t vruntime_ns;
+    brians_u64_t assigned_dsq;
+    brians_u64_t slice_ns;
 } brians_sched_decision_t;
 
 void brians_compute_sched_decision(
-    uint32_t pid,
-    uint32_t cgroup_class,
-    uint64_t base_vruntime_ns,
+    brians_u32_t pid,
+    brians_u32_t cgroup_class,
+    brians_u64_t base_vruntime_ns,
     brians_sched_decision_t* out);
 
 #ifdef __cplusplus

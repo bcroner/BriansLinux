@@ -1,6 +1,4 @@
 // SPDX-License-Identifier: GPL-2.0-only
-// BriansLinux eBPF sched_ext (struct_ops) Latency & AI-Workload Task Scheduler
-
 #include "sched_brians.h"
 
 #if defined(__bpf__)
@@ -31,9 +29,9 @@ void brians_enqueue(void* p, unsigned long enq_flags) {
 #endif
 
 void brians_compute_sched_decision(
-    uint32_t pid,
-    uint32_t cgroup_class,
-    uint64_t base_vruntime_ns,
+    brians_u32_t pid,
+    brians_u32_t cgroup_class,
+    brians_u64_t base_vruntime_ns,
     brians_sched_decision_t* out)
 {
     if (!out) return;
@@ -41,22 +39,22 @@ void brians_compute_sched_decision(
     out->cgroup_class = cgroup_class;
 
     switch (cgroup_class) {
-        case 1: // Interactive Wayland / HID
+        case 1:
             out->assigned_dsq = BRIANS_DSQ_INTERACTIVE;
             out->slice_ns     = BRIANS_SLICE_INTERACTIVE_NS;
             out->vruntime_ns  = (base_vruntime_ns > 1000000ULL) ? (base_vruntime_ns - 1000000ULL) : 0ULL;
             break;
-        case 2: // AI / Tensor / SIMD
+        case 2:
             out->assigned_dsq = BRIANS_DSQ_AI_TENSOR;
             out->slice_ns     = BRIANS_SLICE_AI_NS;
             out->vruntime_ns  = base_vruntime_ns;
             break;
-        case 3: // KVM Hypervisor vCPU
+        case 3:
             out->assigned_dsq = BRIANS_DSQ_HYPERVISOR;
             out->slice_ns     = BRIANS_SLICE_INTERACTIVE_NS * 2ULL;
             out->vruntime_ns  = base_vruntime_ns;
             break;
-        default: // Batch / Background
+        default:
             out->assigned_dsq = BRIANS_DSQ_BATCH;
             out->slice_ns     = BRIANS_SLICE_BATCH_NS;
             out->vruntime_ns  = base_vruntime_ns + 5000000ULL;
