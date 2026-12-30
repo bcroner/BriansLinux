@@ -1,0 +1,8 @@
+/Users/briancroner/Documents/GitHub/BriansLinux/build/CMakeFiles/bslinux_net.dir
+/Users/briancroner/Documents/GitHub/BriansLinux/build/CMakeFiles/edit_cache.dir
+/Users/briancroner/Documents/GitHub/BriansLinux/build/CMakeFiles/rebuild_cache.dir
+/Users/briancroner/Documents/GitHub/BriansLinux/build/userspace/CMakeFiles/brians-init.dir
+/Users/briancroner/Documents/GitHub/BriansLinux/build/userspace/CMakeFiles/bpkg.dir
+/Users/briancroner/Documents/GitHub/BriansLinux/build/userspace/CMakeFiles/wayland_session_test.dir
+/Users/briancroner/Documents/GitHub/BriansLinux/build/userspace/CMakeFiles/edit_cache.dir
+/Users/briancroner/Documents/GitHub/BriansLinux/build/userspace/CMakeFiles/rebuild_cache.dir
