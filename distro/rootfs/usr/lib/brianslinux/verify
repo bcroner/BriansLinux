@@ -52,7 +52,8 @@ else
 fi
 check "bpkg verify" bpkg verify
 
-not_broken() { ! dmesg | grep -E 'BUG:|WARNING:|Oops|Call Trace|sched_ext:.*(error|disabled)'; }
+# WARN() splats start with "cut here"; a bare "WARNING" can be advice about the CPU.
+not_broken() { ! dmesg | grep -E 'BUG:|cut here|Oops|Call Trace|sched_ext:.*(error|disabled)'; }
 check "kernel log is clean" not_broken
 
 if [ $fails -eq 0 ]; then echo "BRIANS-VERIFY: OK"; else echo "BRIANS-VERIFY: $fails FAILED"; fi
