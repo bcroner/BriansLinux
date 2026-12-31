@@ -1,0 +1,11 @@
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin:/var/lib/bpkg/current/root/usr/bin:/var/lib/bpkg/current/root/bin
+export PS1='\u@\h:\w# '
+cat <<'X'
+
+BriansLinux
+  brians-initctl status          services
+  cat /run/brians-sched.stats    scheduler queues
+  bpkg help                      packages
+  brians-initctl poweroff
+
+X

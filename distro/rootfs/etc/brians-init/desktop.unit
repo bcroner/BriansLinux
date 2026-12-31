@@ -1,0 +1,8 @@
+# Wanted by brians.desktop on the kernel command line. Needs an image with a compositor.
+Type=notify
+Slice=interactive.slice
+After=modules data sched udev-coldplug
+ConditionKernelCommandLine=brians.desktop
+Restart=on-failure
+StartTimeout=60
+Exec=/usr/bin/brians-session

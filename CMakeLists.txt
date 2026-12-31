@@ -1,12 +1,20 @@
 cmake_minimum_required(VERSION 3.20)
-project(BriansLinux VERSION 0.1.0 LANGUAGES C CXX)
+project(BriansLinux VERSION 0.2.0 LANGUAGES C CXX)
 
 set(CMAKE_C_STANDARD 17)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
+if(NOT CMAKE_BUILD_TYPE)
+    set(CMAKE_BUILD_TYPE Release)
+endif()
 
-add_subdirectory(userspace)
-
+if(NOT EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/deps/BriansSoftwareNet/src/bs_net.c)
+    message(FATAL_ERROR "deps/BriansSoftwareNet is empty; run: git submodule update --init")
+endif()
 add_library(bslinux_net STATIC deps/BriansSoftwareNet/src/bs_net.c)
 target_include_directories(bslinux_net PUBLIC deps/BriansSoftwareNet/include)
+
+include(CTest)
+include(GNUInstallDirs)
+add_subdirectory(userspace)

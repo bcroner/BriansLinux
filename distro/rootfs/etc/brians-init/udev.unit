@@ -1,0 +1,5 @@
+# Device manager, in desktop images only. Everything else works from devtmpfs.
+After=modules
+ConditionPathExists=/usr/lib/systemd/systemd-udevd
+Restart=on-failure
+Exec=/usr/lib/systemd/systemd-udevd

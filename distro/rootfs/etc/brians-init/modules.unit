@@ -1,0 +1,3 @@
+# Loads what /etc/modules lists, and drivers for the hardware found.
+Type=oneshot
+Exec=/usr/lib/brianslinux/load-modules

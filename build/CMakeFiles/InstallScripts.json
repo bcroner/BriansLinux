@@ -1,8 +1,0 @@
-{
-	"InstallScripts" : 
-	[
-		"/Users/briancroner/Documents/GitHub/BriansLinux/build/cmake_install.cmake",
-		"/Users/briancroner/Documents/GitHub/BriansLinux/build/userspace/cmake_install.cmake"
-	],
-	"Parallel" : false
-}

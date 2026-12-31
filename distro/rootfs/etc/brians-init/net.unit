@@ -1,0 +1,4 @@
+Type=notify
+Restart=on-failure
+After=modules
+Exec=/usr/sbin/brians-net

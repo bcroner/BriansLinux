@@ -1,0 +1,5 @@
+# sched_ext scheduler. If it fails, the kernel's default scheduler carries on.
+Type=notify
+Restart=on-failure
+ConditionPathExists=/sys/kernel/sched_ext
+Exec=/usr/sbin/brians-sched

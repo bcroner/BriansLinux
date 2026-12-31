@@ -1,0 +1,6 @@
+# Root shell on the console.
+Slice=interactive.slice
+After=hostname data sched net verify
+Restart=always
+Console=yes
+Exec=/bin/cttyhack /bin/sh -l

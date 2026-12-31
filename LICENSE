@@ -1,2 +1,13 @@
-BriansLinux Dual License (GPL-2.0-only for kernel/ AND Apache-2.0 OR GPL-3.0-only for userspace/)
+BriansLinux
 Copyright (c) 2026 Brian Edward Croner / RZN AI, LLC
+
+  kernel/      GPL-2.0-only
+  everything   Apache-2.0 OR GPL-3.0-only, at your choice
+  else
+
+Two headers in kernel/ are used by userspace too and say so in their SPDX line:
+kernel/sched_ext/sched_brians.h and kernel/drivers/brians_zero_io_ring.h are
+GPL-2.0-only OR Apache-2.0; kernel/drivers/brians_zero_io.h is GPL-2.0-only with
+the Linux syscall note.
+
+The full texts are in LICENSES/.

@@ -1,0 +1,2 @@
+Type=oneshot
+Exec=/bin/hostname -F /etc/hostname

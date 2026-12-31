@@ -1,2 +1,0 @@
-/usr/bin/ar qc libbslinux_net.a CMakeFiles/bslinux_net.dir/deps/BriansSoftwareNet/src/bs_net.c.o
-/usr/bin/ranlib libbslinux_net.a

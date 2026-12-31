@@ -1,0 +1,4 @@
+# Keeps /var/lib on a disk labelled BRIANS-DATA, if there is one.
+Type=oneshot
+After=modules
+Exec=/usr/lib/brianslinux/mount-data

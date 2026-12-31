@@ -1,0 +1,59 @@
+#!/bin/sh
+# Checks a running BriansLinux and powers off. With a BRIANS-DATA disk the package part
+# spans two boots: the first installs and rolls back, the second checks that it lasted.
+fails=0
+pass() { echo "[PASS] $1"; }
+fail() { echo "[FAIL] $1"; fails=$((fails + 1)); }
+check() { what=$1; shift; if "$@"; then pass "$what"; else fail "$what"; fi; }
+up() { brians-initctl status | grep -q "^$1 $2 "; }
+
+echo "=== BriansLinux verify: $(uname -srm)"
+brians-initctl status
+
+is_pid1() { [ "$(readlink /proc/1/exe)" = /usr/sbin/brians-init ]; }
+check "brians-init is PID 1" is_pid1
+check "modules loaded" up modules 'done'
+check "scheduler service is up" up sched up
+check "network service is up" up net up
+in_slice() { grep -q "/system.slice/verify$" /proc/self/cgroup; }
+check "services run in their own cgroup" in_slice
+
+echo 'sleep 0.2 & exit' | sh; sleep 1
+no_zombies() { ! grep -qs '^State:.Z' /proc/[0-9]*/status; }
+check "orphans are reaped" no_zombies
+
+brians-verify zero-io || fail "zero-io"
+brians-verify sched || fail "sched"
+
+has_address() { ip -4 addr show scope global | grep 'inet ' && ip route | grep '^default'; }
+check "DHCP address and default route" has_address
+
+d=/tmp/pkg
+mk() {
+    rm -rf $d; mkdir -p $d/usr/bin
+    printf '#!/bin/sh\necho hello %s\n' "$1" > $d/usr/bin/hello; chmod 755 $d/usr/bin/hello
+    bpkg build $d -n hello -v "$1" -o "/tmp/hello-$1.bpkg" >/dev/null
+}
+hello() { [ "$(hello_out)" = "hello $1" ]; }
+hello_out() { /var/lib/bpkg/current/root/usr/bin/hello; }
+if grep -q ' /var/lib ext4 ' /proc/mounts && [ -e /var/lib/verify-boot1 ]; then
+    echo "=== second boot"
+    check "rolled-back generation survived the reboot" hello 1.0
+    check "both generations are still there" [ "$(bpkg generations | wc -l)" -eq 3 ]
+    check "rollback works in both directions" [ "$(bpkg rollback 2)" = "generation 2" ]
+    check "newer version is back" hello 2.0
+    rm /var/lib/verify-boot1
+else
+    mk 1.0; mk 2.0
+    bpkg install /tmp/hello-1.0.bpkg && check "bpkg installs" hello 1.0
+    bpkg install /tmp/hello-2.0.bpkg && check "bpkg upgrades" hello 2.0
+    bpkg rollback && check "bpkg rolls back" hello 1.0
+    if grep -q ' /var/lib ext4 ' /proc/mounts; then touch /var/lib/verify-boot1; fi
+fi
+check "bpkg verify" bpkg verify
+
+not_broken() { ! dmesg | grep -E 'BUG:|WARNING:|Oops|Call Trace|sched_ext:.*(error|disabled)'; }
+check "kernel log is clean" not_broken
+
+if [ $fails -eq 0 ]; then echo "BRIANS-VERIFY: OK"; else echo "BRIANS-VERIFY: $fails FAILED"; fi
+brians-initctl poweroff

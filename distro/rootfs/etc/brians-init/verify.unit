@@ -1,0 +1,7 @@
+# Boot-time self-check, used by distro/boot_qemu_linux.sh.
+Type=oneshot
+Console=yes
+After=hostname modules data sched net
+ConditionKernelCommandLine=brians.verify
+StartTimeout=300
+Exec=/usr/lib/brianslinux/verify

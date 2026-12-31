@@ -1,0 +1,8 @@
+#!/bin/sh
+# Mounts the filesystem labelled BRIANS-DATA on /var/lib. Never formats anything.
+dev=$(findfs LABEL=BRIANS-DATA 2>/dev/null) || {
+    echo "no BRIANS-DATA filesystem; /var/lib is in memory only"
+    exit 0
+}
+mkdir -p /var/lib
+mount -t ext4 "$dev" /var/lib && echo "/var/lib is on $dev"

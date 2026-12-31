@@ -1,0 +1,15 @@
+#!/bin/sh
+# Loads the modules listed in /etc/modules, then drivers for whatever hardware is present.
+rc=0
+while read -r name args; do
+    case $name in ''|'#'*) continue ;; esac
+    # shellcheck disable=SC2086 # args is meant to split
+    modprobe "$name" $args || { echo "cannot load $name"; rc=1; }
+done < /etc/modules
+# Twice, because a bus driver loaded the first time can reveal more devices.
+# Most hardware has a built-in driver or none here, so failures mean nothing.
+for _ in 1 2; do
+    find /sys/devices -name modalias -exec cat {} + 2>/dev/null | sort -u |
+        while read -r alias; do modprobe -q "$alias" 2>/dev/null; done
+done
+exit $rc

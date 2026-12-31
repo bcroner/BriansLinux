@@ -3,33 +3,64 @@ on:
   push:
     branches: [ main ]
   pull_request:
-    branches: [ main ]
+  workflow_call:
+
+permissions:
+  contents: read
+
 jobs:
   build-and-verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
-      - name: Install Kernel Headers, BPF, QEMU & Distro Build Dependencies
+        with:
+          submodules: true
+      - name: Install toolchain, a sched_ext kernel, and QEMU
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake g++ clang llvm libbpf-dev cpio gzip busybox-static qemu-system-x86 linux-image-virtual linux-headers-virtual build-essential
-          sudo chmod +r /boot/vmlinuz-*
-      - name: Compile eBPF sched_ext Bytecode & Out-of-Tree Kernel Module (.ko)
+          # The HWE kernel: Ubuntu 24.04's own 6.8 has no sched_ext.
+          sudo apt-get install -y --no-install-recommends build-essential cmake clang llvm libbpf-dev \
+            linux-image-virtual-hwe-24.04 linux-headers-virtual-hwe-24.04 kmod zstd cpio busybox-static \
+            grub-pc-bin grub-efi-amd64-bin grub-common xorriso mtools qemu-system-x86 seabios ovmf e2fsprogs \
+            weston udev xkb-data fonts-dejavu-core fonts-dejavu-mono shellcheck
+          kver=$(ls /lib/modules | grep -- '-generic$' | sort -V | tail -n1)
+          sudo chmod a+r "/boot/vmlinuz-$kver"
+          echo "KVER=$kver" >> "$GITHUB_ENV"
+          echo "BRIANSLINUX_KERNEL=/boot/vmlinuz-$kver" >> "$GITHUB_ENV"
+          if [ -e /dev/kvm ]; then sudo chmod a+rw /dev/kvm; fi
+      - name: Lint shell scripts
+        run: shellcheck distro/*.sh distro/rootfs/usr/lib/brianslinux/* userspace/tests/*.sh
+      - name: Build kernel module and BPF scheduler
+        run: make -C kernel KDIR="/lib/modules/$KVER/build"
+      - name: Build and test userspace
         run: |
-          clang -O2 -g -target bpf -Ikernel/sched_ext -I/usr/include/$(uname -m)-linux-gnu -c kernel/sched_ext/sched_brians.bpf.c -o kernel/sched_ext/sched_brians.bpf.o
-          KVER=$(ls -1 /lib/modules | tail -n 1)
-          make -C /lib/modules/${KVER}/build M=$(pwd)/kernel modules
-          ls -lh kernel/drivers/brians_zero_io.ko kernel/sched_ext/sched_brians.bpf.o
-      - name: Build & Verify Kernel Policy, PID 1 Init, bpkg & Wayland Session
+          cmake -B build
+          cmake --build build -j"$(nproc)"
+          ctest --test-dir build --output-on-failure
+      - name: Build the ISO
+        run: ./distro/build_distro_iso.sh build dist
+      - name: Boot it in QEMU
+        run: ./distro/boot_qemu_linux.sh dist
+      - name: Build and use the desktop image
         run: |
-          mkdir -p build && cd build
-          cmake .. -DCMAKE_BUILD_TYPE=Release
-          cmake --build . -j$(nproc)
-          ./kernel_policy_test
-          ./userspace/brians-init --self-test
-          ./userspace/bpkg --self-test
-          ./userspace/wayland_session_test
-      - name: Assemble BriansLinux Initramfs & Boot Live Linux Kernel in QEMU
+          BRIANSLINUX_DESKTOP=1 ./distro/build_distro_iso.sh build dist-desktop
+          ./distro/test_desktop.py dist-desktop
+      - name: Collect release files
         run: |
-          ./distro/build_distro_iso.sh ./build ./dist
-          ./distro/boot_qemu_linux.sh ./dist
+          mkdir release
+          mv dist/brianslinux.iso dist/SOURCES.txt release/
+          mv dist-desktop/brianslinux.iso release/brianslinux-desktop.iso
+          cp kernel/sched_ext/sched_brians.bpf.o build/userspace/bpkg release/
+          (cd release && sha256sum -- * > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: brianslinux
+          path: release/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: boot-logs
+          path: |
+            dist/*.log
+            dist-desktop/desktop.*
