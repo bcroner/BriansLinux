@@ -28,8 +28,7 @@ namespace {
 using Clock = std::chrono::steady_clock;
 using namespace std::chrono_literals;
 
-// What the DHCP ACK said. bs_net keeps only address, router and DNS, and falls back to
-// fixed defaults for anything missing, so the options are read here from the frames.
+// What the DHCP ACK said. bs_net falls back to fixed defaults for anything missing, so the options are read here from the frames.
 struct Lease {
     bool     acked = false;
     uint32_t ip = 0, mask = 0, router = 0, dns = 0;
@@ -39,22 +38,19 @@ struct Lease {
 int               g_sock = -1;
 uint8_t           g_mac[6];
 Lease             g_lease;
-Clock::time_point g_last_send;
-constexpr auto    kReplyWait = 4s; // how long to listen after each frame sent
-constexpr uint32_t kXid = 0x42534E54; // the transaction id bs_net uses ("BSNT")
+uint32_t          g_xid; // transaction id of the request bs_net last sent
 
 [[noreturn]] void sys_fail(const std::string& what) { throw std::runtime_error(what + ": " + strerror(errno)); }
 
 uint32_t be32(const uint8_t* p) { return uint32_t{p[0]} << 24 | uint32_t{p[1]} << 16 | uint32_t{p[2]} << 8 | p[3]; }
 
-// False for a DHCP reply that isn't a usable answer to us. bs_net itself doesn't check the
-// transaction id or tell ACK from NAK.
+// Notes the lease when an ACK arrives. False for a DHCP reply that isn't meant for us.
 bool screen_dhcp(const uint8_t* f, int n) {
     if (n < 42 + 240 || f[12] != 0x08 || f[13] != 0 || f[14] != 0x45 || f[23] != 17) return true;
     if ((f[36] << 8 | f[37]) != 68) return true;
     const uint8_t* bp = f + 42;
     const int len = n - 42;
-    if (bp[0] != 2 || be32(bp + 4) != kXid || memcmp(bp + 28, g_mac, 6) != 0 || be32(bp + 236) != 0x63825363) return false;
+    if (bp[0] != 2 || be32(bp + 4) != g_xid || memcmp(bp + 28, g_mac, 6) != 0 || be32(bp + 236) != 0x63825363) return false;
     Lease l;
     l.ip = be32(bp + 16);
     int type = 0;
@@ -71,21 +67,24 @@ bool screen_dhcp(const uint8_t* f, int n) {
         i += 2 + ol;
     }
     if (type == 5 && l.ip) { l.acked = true; g_lease = l; }
-    return type == 2 || type == 5; // OFFER, ACK
+    return true;
 }
 
 int send_frame(const void* frame, uint32_t len) {
-    g_last_send = Clock::now();
+    const auto* f = static_cast<const uint8_t*>(frame);
+    if (len >= 42 + 240 && f[23] == 17 && (f[36] << 8 | f[37]) == 67) g_xid = be32(f + 46);
     return send(g_sock, frame, len, 0) == static_cast<ssize_t>(len) ? 0 : -1;
 }
 
-// bs_net polls this a fixed number of times. Block briefly while an answer may still come,
-// so it neither spins the CPU nor gives up too soon; after that return at once.
+uint32_t now_ms() {
+    return static_cast<uint32_t>(std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now().time_since_epoch()).count());
+}
+
+// bs_net keeps calling this until its own time limit passes. Wait briefly each time, so
+// that it doesn't spin the CPU.
 int recv_frame(void* buf, uint32_t max) {
-    auto left = std::chrono::ceil<std::chrono::milliseconds>(g_last_send + kReplyWait - Clock::now()).count();
-    if (left <= 0) return 0;
     pollfd p{g_sock, POLLIN, 0};
-    if (poll(&p, 1, static_cast<int>(left)) <= 0) return 0;
+    if (poll(&p, 1, 20) <= 0) return 0;
     sockaddr_ll from{};
     socklen_t fl = sizeof(from);
     ssize_t n = recvfrom(g_sock, buf, max, MSG_DONTWAIT, reinterpret_cast<sockaddr*>(&from), &fl);
@@ -142,7 +141,7 @@ void open_raw(const std::string& ifname) {
 bool get_lease(const std::string& ifname) {
     g_lease = {};
     open_raw(ifname);
-    const bs_net_nic_ops_t ops{send_frame, recv_frame, get_mac, nullptr};
+    const bs_net_nic_ops_t ops{send_frame, recv_frame, get_mac, nullptr, now_ms};
     bs_net_init(&ops); // does the DHCP exchange
     close(g_sock);
     g_sock = -1;
